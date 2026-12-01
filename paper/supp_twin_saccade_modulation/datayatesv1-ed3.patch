@@ -1,0 +1,61 @@
+--- a/DataYatesV1/utils/io.py
++++ b/DataYatesV1/utils/io.py
+@@ -12,5 +12,11 @@
+ HOSTNAME = socket.gethostname()
+ DATA_DIR = None
+-if HOSTNAME == "solo":
++PROCESSED_OVERRIDE = os.environ.get("DATAYATESV1_PROCESSED_DIR")
++if PROCESSED_OVERRIDE:
++    PROCESSED_DIR = Path(PROCESSED_OVERRIDE).expanduser().resolve()
++    _mat_override = os.environ.get("DATAYATESV1_MAT_DIR")
++    MAT_DIR = Path(_mat_override).expanduser().resolve() if _mat_override else None
++    RESULTS_DIR = None
++elif HOSTNAME == "solo":
+     DATA_DIR = Path("/mnt/ssd/YatesMarmoV1/")
+ elif HOSTNAME == "yoru":
+@@ -21,10 +27,10 @@
+     print("Please set DATA_DIR manually.")
+
+-if DATA_DIR is None:
++if DATA_DIR is None and not PROCESSED_OVERRIDE:
+     # RAW_DIR = None
+     PROCESSED_DIR = None
+     MAT_DIR = None
+     RESULTS_DIR = None
+-else:
++elif DATA_DIR is not None:
+     # RAW_DIR = DATA_DIR / "raw"
+     PROCESSED_DIR = DATA_DIR / "processed"
+@@ -245,12 +251,13 @@
+
+         if mat_dir is None:
+-            mat_dir = Path('/mnt/ssd/YatesMarmoV1/mat')
++            mat_dir = MAT_DIR if PROCESSED_OVERRIDE else Path('/mnt/ssd/YatesMarmoV1/mat')
+         if proc_dir is None:
+-            proc_dir = Path('/mnt/ssd/YatesMarmoV1/processed')
++            proc_dir = PROCESSED_DIR if PROCESSED_OVERRIDE else Path('/mnt/ssd/YatesMarmoV1/processed')
+
+         self.name = name
+
+-        self.f_mat = mat_dir / f'{name}_struct.mat'
+-        assert self.f_mat.exists(), f'{self.f_mat} does not exist'
++        self.f_mat = mat_dir / f'{name}_struct.mat' if mat_dir is not None else None
++        if self.f_mat is not None:
++            assert self.f_mat.exists(), f'{self.f_mat} does not exist'
+         self.sess_dir = proc_dir / name
+         assert self.sess_dir.exists(), f'{self.sess_dir} does not exist'
+@@ -266,4 +273,6 @@
+         Returns the experiment structure for the session (.mat file)
+         '''
++        if self.f_mat is None:
++            raise FileNotFoundError('Set DATAYATESV1_MAT_DIR to access MATLAB experiment structs')
+         return loadmat(self.f_mat)
+
+@@ -624,6 +633,5 @@
+         session_name = f'{subject}_{date.strftime("%Y-%m-%d")}'
+     # Check if the session exists in the mat directory
+-    f_mat = mat_dir / f'{session_name}_struct.mat'
+-    if not f_mat.exists():
++    if mat_dir is not None and not (mat_dir / f'{session_name}_struct.mat').exists():
+         print(f'Session {session_name} does not exist in {mat_dir}.')
+         return None
