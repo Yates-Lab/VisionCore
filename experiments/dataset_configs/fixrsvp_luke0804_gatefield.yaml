@@ -1,0 +1,29 @@
+# FixRSVP-only config for Luke 2025-08-04 with the frozen gatefield gaze (left eye, imec1 V1 fovea).
+# Native 240 Hz (the fixRSVP reference rate). No missing_pct filter: the registry QC table
+# predates the October sort, so its cluster IDs do not apply to these units.
+types: [fixrsvp]
+session_dir: ./sessions_fixrsvp_gatefield
+sessions: [Luke_2025-08-04]
+keys_lags:
+  robs: 0
+  stim: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+  behavior: 0
+  dfs: 0
+transforms:
+  stim:
+    source: stim
+    ops:
+      - pixelnorm: {}
+      - unsqueeze: 1
+    expose_as: stim
+  eye_pos:
+    source: eyepos
+    ops: []
+    expose_as: behavior
+    concatenate: true
+datafilters:
+  dfs:
+    ops: [{valid_nlags: {n_lags: 32}}]
+    expose_as: dfs
+train_val_split: 0.8
+seed: 1002
